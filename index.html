@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Pro-Typing Academy 2026</title>
+    <style>
+        :root {
+            --primary: #6c5ce7; --bg: #f8f9fa; --dark: #1e272e;
+            --correct: #2ecc71; --wrong: #e74c3c; --key-bg: #ecf0f1;
+            --accent: #fdcb6e;
+        }
+        
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; background: var(--primary); display: flex; justify-content: center; padding: 20px; transition: 0.5s; overflow-x: hidden; }
+        body.dark { background: #0f0f0f; }
+        body.ocean { background: linear-gradient(135deg, #0984e3, #00cec9); }
+        body.forest { background: linear-gradient(135deg, #27ae60, #16a085); }
+
+        .app-container { width: 100%; max-width: 1100px; background: white; padding: 35px; border-radius: 30px; box-shadow: 0 40px 100px rgba(0,0,0,0.5); position: relative; }
+        body.dark .app-container { background: #1e1e1e; color: white; }
+        
+        /* Navigation & Settings */
+        .header-ui { display: flex; flex-wrap: wrap; gap: 12px; background: #f1f2f6; padding: 25px; border-radius: 20px; margin-bottom: 25px; align-items: center; justify-content: space-between; }
+        body.dark .header-ui { background: #2d2d2d; }
+        
+        select, input, .btn-main { padding: 12px 18px; border-radius: 12px; border: 1px solid #ddd; font-weight: bold; font-size: 14px; outline: none; transition: 0.3s; }
+        .btn-main { background: var(--wrong); color: white; border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4); }
+
+        /* Statistics Dashboard */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: var(--key-bg); padding: 18px; border-radius: 18px; text-align: center; border: 1px solid rgba(0,0,0,0.05); }
+        body.dark .stat-card { background: #333; border: none; }
+        .stat-val { display: block; font-size: 32px; font-weight: 900; color: var(--primary); }
+        .stat-label { font-size: 12px; text-transform: uppercase; color: #636e72; font-weight: bold; }
+
+        /* The Typing Experience */
+        .typing-window { background: var(--dark); border-radius: 25px; padding: 40px; border: 10px solid #000; position: relative; margin-bottom: 30px; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+        #text-display { font-size: 28px; font-family: 'Courier New', monospace; line-height: 1.6; color: #636e72; height: 180px; overflow-y: auto; white-space: pre-wrap; transition: 0.2s; }
+        .char-correct { color: #2ecc71; }
+        .char-wrong { background: #e74c3c; color: white; }
+        .char-current { border-bottom: 3px solid var(--accent); animation: blink 0.8s infinite; }
+        @keyframes blink { 50% { border-color: transparent; } }
+
+        #text-input { width: 100%; background: transparent; border: none; border-top: 2px solid #34495e; color: white; font-size: 28px; font-family: 'Courier New', monospace; padding-top: 20px; outline: none; resize: none; caret-color: var(--accent); }
+
+        /* Visual Aids: Keyboard & Hands */
+        .visual-aids { display: flex; flex-direction: column; align-items: center; gap: 40px; padding-top: 20px; }
+        
+        .keyboard { background: #2c3e50; padding: 25px; border-radius: 25px; box-shadow: 0 15px 0 #1a252f; border: 2px solid #34495e; }
+        .key-row { display: flex; gap: 8px; margin-bottom: 8px; justify-content: center; }
+        .key { width: 50px; height: 50px; background: #f8f9fa; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; border-bottom: 5px solid #bdc3c7; transition: 0.1s; color: #2d3436; }
+        .key.active { background: var(--accent); border-bottom: none; transform: translateY(5px); color: #000; }
+        .key.space { width: 350px; }
+
+        .hands-container { display: flex; gap: 120px; opacity: 0.9; }
+        .hand { width: 220px; height: 220px; }
+        .finger-node { fill: #dfe6e9; stroke: #b2bec3; transition: 0.3s; }
+        .finger-node.active { fill: var(--wrong); r: 12; stroke: #fff; filter: drop-shadow(0 0 15px var(--wrong)); }
+
+        .footer-note { text-align: center; margin-top: 20px; font-size: 12px; color: #b2bec3; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-ui">
+        <div class="main-settings">
+            <select id="lang-select" onchange="loadLang()"></select>
+            <select id="bg-select" onchange="document.body.className=this.value">
+                <option value="">Lila Theme</option>
+                <option value="dark">Dark Mode</option>
+                <option value="ocean">Ocean Blue</option>
+                <option value="forest">Forest Green</option>
+            </select>
+        </div>
+        <div class="game-settings">
+            <select id="mode-select">
+                <option value="easy">Correction On</option>
+                <option value="strict">Strict Mode</option>
+            </select>
+            <select id="len-select" onchange="resetGame()"></select>
+            <input type="number" id="time-limit" value="1" min="1" style="width: 50px;">
+        </div>
+        <button class="btn-main" onclick="resetGame()" id="res-btn">Restart</button>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><span class="stat-label">Speed</span><span class="stat-val" id="s-wpm">0</span><span class="stat-label">WPM</span></div>
+        <div class="stat-card"><span class="stat-label">Accuracy</span><span class="stat-val" id="s-acc">100</span><span class="stat-label">%</span></div>
+        <div class="stat-card"><span class="stat-label">Time Left</span><span class="stat-val" id="s-time">01:00</span></div>
+        <div class="stat-card"><span class="stat-label">Errors</span><span class="stat-val" id="s-err">0</span></div>
+    </div>
+
+    <div class="typing-window">
+        <div id="text-display"></div>
+        <textarea id="text-input" autofocus spellcheck="false"></textarea>
+    </div>
+
+    <div class="visual-aids">
+        <div id="kb-mount" class="keyboard"></div>
+        
+        <div class="hands-container">
+            <svg class="hand" viewBox="0 0 100 100">
+                <path d="M10,95 Q10,40 20,35 Q20,10 35,10 Q50,10 50,30 Q60,5 75,5 Q90,5 90,30 Q95,45 85,95 Z" fill="rgba(200,200,200,0.1)" stroke="#636e72" stroke-width="1.5"/>
+                <circle id="f-l-5" class="finger-node" cx="22" cy="42" r="7" />
+                <circle id="f-l-4" class="finger-node" cx="35" cy="25" r="7" />
+                <circle id="f-l-3" class="finger-node" cx="55" cy="20" r="7" />
+                <circle id="f-l-2" class="finger-node" cx="78" cy="28" r="7" />
+            </svg>
+            <svg class="hand" viewBox="0 0 100 100">
+                <path d="M90,95 Q90,40 80,35 Q80,10 65,10 Q50,10 50,30 Q40,5 25,5 Q10,5 10,30 Q5,45 15,95 Z" fill="rgba(200,200,200,0.1)" stroke="#636e72" stroke-width="1.5"/>
+                <circle id="f-r-2" class="finger-node" cx="22" cy="28" r="7" />
+                <circle id="f-r-3" class="finger-node" cx="45" cy="20" r="7" />
+                <circle id="f-r-4" class="finger-node" cx="65" cy="25" r="7" />
+                <circle id="f-r-5" class="finger-node" cx="78" cy="42" r="7" />
+            </svg>
+        </div>
+    </div>
+    <div class="footer-note">Gemini Academy 2026 - Master the Art of Typing</div>
+</div>
+
+<script>
+const DATA = {
+    en: { n: "English", u: "chars", res: "Restart", w: ["technology", "innovation", "keyboard", "language", "beautiful", "mountain", "science", "development", "future", "challenge", "learning", "creative", "success", "everything", "world", "people", "history", "knowledge", "discovery", "experience", "journey", "problem", "solution", "system", "quality", "morning", "possible", "important", "business", "education", "different", "provide", "improve", "standard", "believe"] },
+    hu: { n: "Magyar", u: "karakter", res: "Újrakezdés", w: ["technológia", "innováció", "billentyűzet", "nyelv", "gyönyörű", "hegyvidék", "tudomány", "fejlesztés", "jövőkép", "kihívás", "tanulás", "kreatív", "siker", "minden", "világ", "emberek", "történelem", "tudás", "felfedezés", "tapasztalat", "utazás", "megoldás", "rendszer", "minőség", "fontos", "oktatás", "különböző", "lehetőség", "fejlődés", "szabadság", "szeretet", "munkahely", "boldogság", "értelem", "gyakorlat"] },
+    de: { n: "Deutsch", u: "Zeichen", res: "Neustart", w: ["Technologie", "Innovation", "Tastatur", "Sprache", "wunderschön", "Bergkette", "Wissenschaft", "Entwicklung", "Zukunft", "Herausforderung", "Lernen", "kreativ", "Erfolg", "alles", "Welt", "Menschen", "Geschichte", "Wissen", "Erfahrung", "Reise", "Problem", "Lösung", "System", "Qualität", "Morgen", "möglich", "wichtig", "Bildung", "verbessern", "Standard", "glauben", "Ergebnis", "Sicherheit", "Ordnung", "Freiheit"] },
+    es: { n: "Español", u: "caracteres", res: "Reiniciar", w: ["tecnología", "innovación", "teclado", "lenguaje", "hermoso", "montaña", "ciencia", "desarrollo", "futuro", "desafío", "aprendizaje", "creativo", "éxito", "mundo", "gente", "historia", "conocimiento", "descubrimiento", "experiencia", "viaje", "problema", "solución", "sistema", "calidad", "importante", "educación", "diferente", "mejorar", "creer", "libertad", "felicidad", "trabajo", "mañana", "posible", "estándar"] },
+    fr: { n: "Français", u: "caractères", res: "Redémarrer", w: ["technologie", "innovation", "clavier", "langage", "magnifique", "montagne", "science", "développement", "futur", "défi", "apprentissage", "créatif", "succès", "monde", "gens", "histoire", "connaissance", "découverte", "expérience", "voyage", "problème", "solution", "système", "qualité", "important", "éducation", "différent", "améliorer", "croire", "liberté", "bonheur", "travail", "matin", "possible", "standard"] },
+    it: { n: "Italiano", u: "caratteri", res: "Ricomincia", w: ["tecnologia", "innovazione", "tastiera", "linguaggio", "bellissimo", "montagna", "scienza", "sviluppo", "futuro", "sfida", "apprendimento", "creativo", "successo", "mondo", "gente", "storia", "conoscenza", "scoperta", "esperienza", "viaggio", "problema", "soluzione", "sistema", "qualità", "importante", "istruzione", "diverso", "migliorare", "credere", "libertà", "felicità", "lavoro", "mattino", "possibile", "standard"] },
+    ru: { n: "Русский", u: "знаков", res: "Сброс", w: ["технология", "инновация", "клавиатура", "язык", "красивый", "гора", "наука", "развитие", "будущее", "вызов", "обучение", "творческий", "успех", "мир", "люди", "история", "знание", "открытие", "опыт", "путешествие", "проблема", "решение", "система", "качество", "важно", "образование", "другой", "улучшить", "верить", "свобода", "счастье", "работа", "утро", "возможно", "стандарт"] },
+    nl: { n: "Nederlands", u: "tekens", res: "Herstart", w: ["technologie", "innovatie", "toetsenbord", "taal", "prachtig", "berg", "wetenschap", "ontwikkeling", "toekomst", "uitdaging", "leren", "creatief", "succes", "wereld", "mensen", "geschiedenis", "kennis", "ontdekking", "ervaring", "reis", "probleem", "oplossing", "systeem", "kwaliteit", "belangrijk", "onderwijs", "anders", "verbeteren", "geloven", "vrijheid", "geluk", "werk", "ochtend", "mogelijk", "standaard"] },
+    pt: { n: "Português", u: "caracteres", res: "Reiniciar", w: ["tecnologia", "inovação", "teclado", "linguagem", "bonito", "montanha", "ciência", "desenvolvimento", "futuro", "desafio", "aprendizagem", "criativo", "sucesso", "mundo", "pessoas", "história", "conhecimento", "descoberta", "experiência", "viagem", "problema", "solução", "sistema", "qualidade", "importante", "educação", "diferente", "melhorar", "acreditar", "liberdade", "felicidade", "trabalho", "manhã", "possível", "padrão"] },
+    sk: { n: "Slovenčina", u: "znakov", res: "Reštart", w: ["technológia", "inovácia", "klávesnica", "jazyk", "krásny", "vrch", "veda", "rozvoj", "budúcnosť", "výzva", "učenie", "kreatívny", "úspech", "svet", "ľudia", "história", "znalosť", "objav", "skúsenosť", "cesta", "problém", "riešenie", "systém", "kvalita", "dôležité", "vzdelanie", "iný", "zlepšiť", "veriť", "sloboda", "šťastie", "práca", "ráno", "možné", "štandard"] },
+    da: { n: "Dansk", u: "tegn", res: "Genstart", w: ["teknologi", "innovation", "tastatur", "sprog", "smuk", "bjerg", "videnskab", "udvikling", "fremtid", "udfordring", "læring", "kreativ", "succes", "verden", "mennesker", "historie", "viden", "opdagelse", "erfaring", "rejse", "problem", "løsning", "system", "kvalitet", "vigtig", "uddannelse", "anderledes", "forbedre", "tro", "frihed", "lykke", "arbejde", "morgen", "mulig", "standard"] },
+    no: { n: "Norsk", u: "tegn", res: "Omstart", w: ["teknologi", "innovasjon", "tastatur", "språk", "vakker", "fjell", "vitenskap", "utvikling", "fremtid", "utfordring", "læring", "kreativ", "suksess", "verden", "mennesker", "historie", "kunnskap", "oppdagelse", "erfaring", "reise", "problem", "løsning", "system", "kvalitet", "viktig", "utdanning", "annerledes", "forbedre", "tro", "frihet", "lykke", "arbeid", "morgen", "mulig", "standard"] },
+    fi: { n: "Suomi", u: "merkkiä", res: "Uudelleen", w: ["teknologia", "innovaatio", "näppäimistö", "kieli", "kaunis", "vuori", "tiede", "kehitys", "tulevaisuus", "haaste", "oppiminen", "luova", "menestys", "maailma", "ihmiset", "historia", "tieto", "löytö", "kokemus", "matka", "ongelma", "ratkaisu", "järjestelmä", "laatu", "tärkeä", "koulutus", "erilainen", "parantaa", "uskoa", "vapaus", "onni", "työ", "aamu", "mahdollinen", "standardi"] },
+    sv: { n: "Svenska", u: "tecken", res: "Omstart", w: ["teknologi", "innovation", "tangentbord", "språk", "vacker", "berg", "vetenskap", "utveckling", "framtid", "utmaning", "lärande", "kreativ", "framgång", "värld", "människor", "historia", "kunskap", "upptäckt", "erfarenhet", "resa", "problem", "lösning", "system", "kvalitet", "viktig", "utbildning", "annorlunda", "förbättra", "tro", "frihet", "lycka", "arbete", "morgon", "möjlig", "standard"] }
+};
+
+const FINGER_MAP = {
+    '1':'f-l-5','Q':'f-l-5','A':'f-l-5','Z':'f-l-5','2':'f-l-4','W':'f-l-4','S':'f-l-4','X':'f-l-4','3':'f-l-3','E':'f-l-3','D':'f-l-3','C':'f-l-3','4':'f-l-2','R':'f-l-2','F':'f-l-2','V':'f-l-2','5':'f-l-2','T':'f-l-2','G':'f-l-2','B':'f-l-2',
+    '6':'f-r-2','Y':'f-r-2','H':'f-r-2','N':'f-r-2','7':'f-r-2','U':'f-r-2','J':'f-r-2','M':'f-r-2','8':'f-r-3','I':'f-r-3','K':'f-r-3','9':'f-r-4','O':'f-r-4','L':'f-r-4','0':'f-r-5','P':'f-r-5'
+};
+
+let timer = null, timeLeft = 0, currentTarget = "", errors = 0, totalTyped = 0;
+
+function loadLang() {
+    const lKey = document.getElementById('lang-select').value;
+    const l = DATA[lKey];
+    const lenSel = document.getElementById('len-select');
+    lenSel.innerHTML = "";
+    for(let i=100; i<=2000; i+=100) lenSel.innerHTML += `<option value="${i}">${i} ${l.u}</option>`;
+    document.getElementById('res-btn').innerText = l.res;
+    renderKeyboard();
+    resetGame();
+}
+
+function renderKeyboard() {
+    const mount = document.getElementById('kb-mount');
+    mount.innerHTML = "";
+    const rows = [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"]];
+    rows.forEach(row => {
+        const rDiv = document.createElement('div'); rDiv.className = "key-row";
+        row.forEach(key => rDiv.innerHTML += `<div class="key" id="K-${key}">${key}</div>`);
+        mount.appendChild(rDiv);
+    });
+    mount.innerHTML += `<div class="key-row"><div class="key space" id="K-SPACE">SPACE</div></div>`;
+}
+
+function resetGame() {
+    clearInterval(timer); timer = null;
+    const lKey = document.getElementById('lang-select').value;
+    const maxLen = parseInt(document.getElementById('len-select').value);
+    const words = DATA[lKey].w;
+    let text = "";
+    while(text.length < maxLen) text += words[Math.floor(Math.random() * words.length)] + " ";
+    currentTarget = text.substring(0, maxLen).trim();
+    
+    errors = 0; totalTyped = 0;
+    document.getElementById('text-input').value = "";
+    document.getElementById('text-input').disabled = false;
+    timeLeft = document.getElementById('time-limit').value * 60;
+    updateDisplay();
+    updateStats();
+    updateVisuals();
+}
+
+function updateDisplay() {
+    const typed = document.getElementById('text-input').value;
+    const display = document.getElementById('text-display');
+    display.innerHTML = "";
+    for(let i=0; i<currentTarget.length; i++) {
+        let span = document.createElement('span');
+        span.innerText = currentTarget[i];
+        if(i < typed.length) {
+            span.className = typed[i] === currentTarget[i] ? "char-correct" : "char-wrong";
+        } else if (i === typed.length) {
+            span.className = "char-current";
+        }
+        display.appendChild(span);
+    }
+}
+
+document.getElementById('text-input').addEventListener('keydown', e => {
+    if(document.getElementById('mode-select').value === 'strict' && e.key === 'Backspace') e.preventDefault();
+});
+
+document.getElementById('text-input').addEventListener('input', function() {
+    if(!timer) startTimer();
+    const typed = this.value;
+    totalTyped = typed.length;
+    errors = 0;
+    for(let i=0; i<typed.length; i++) {
+        if(typed[i] !== currentTarget[i]) errors++;
+    }
+    updateDisplay();
+    updateStats();
+    updateVisuals();
+    if(typed.length >= currentTarget.length) finish();
+});
+
+function startTimer() {
+    timer = setInterval(() => {
+        timeLeft--;
+        let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+        document.getElementById('s-time').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+        if(timeLeft <= 0) finish();
+    }, 1000);
+}
+
+function updateStats() {
+    const elapsed = (document.getElementById('time-limit').value * 60) - timeLeft;
+    const wpm = elapsed > 0 ? Math.round((totalTyped / 5) / (elapsed / 60)) : 0;
+    const acc = totalTyped > 0 ? Math.round(((totalTyped - errors) / totalTyped) * 100) : 100;
+    document.getElementById('s-wpm').innerText = wpm;
+    document.getElementById('s-acc').innerText = acc;
+    document.getElementById('s-err').innerText = errors;
+}
+
+function updateVisuals() {
+    const typed = document.getElementById('text-input').value;
+    const next = currentTarget[typed.length]?.toUpperCase();
+    document.querySelectorAll('.key, .finger-node').forEach(el => el.classList.remove('active'));
+    if(next) {
+        const kId = next === " " ? "SPACE" : next;
+        document.getElementById('K-' + kId)?.classList.add('active');
+        document.getElementById(FINGER_MAP[next])?.classList.add('active');
+    }
+}
+
+function finish() {
+    clearInterval(timer);
+    document.getElementById('text-input').disabled = true;
+    alert("Training Complete!");
+}
+
+const sel = document.getElementById('lang-select');
+Object.keys(DATA).forEach(k => sel.innerHTML += `<option value="${k}">${DATA[k].n}</option>`);
+loadLang();
+</script>
+</body>
+</html>
